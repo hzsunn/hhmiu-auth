@@ -1,1 +1,1 @@
-{"id":"/hhmiu-auth/push/","name":"HH Miu Thông báo","short_name":"Miu Thông báo","start_url":"./","scope":"./","display":"standalone","background_color":"#fbeaf2","theme_color":"#b34b79","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"id":"/hhmiu-auth/push/","name":"HH Miu","short_name":"HH Miu","start_url":"./","scope":"./","display":"standalone","background_color":"#fbeaf2","theme_color":"#b34b79","icons":[{"src":"./AppIcon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
