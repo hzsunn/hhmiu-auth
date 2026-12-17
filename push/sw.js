@@ -1,1 +1,25 @@
-"use strict";self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("push",e=>{let d={};try{d=e.data?.json()||{};}catch{}e.waitUntil(self.registration.showNotification(typeof d.title==="string"&&d.title.trim()?d.title.slice(0,60):"HH Miu",{body:typeof d.body==="string"&&d.body.trim()?d.body.slice(0,180):"Bạn có tin nhắn mới.",tag:typeof d.tag==="string"?d.tag:"miu-chat",icon:"./AppIcon.png",data:{route:["chat","library","family","update"].includes(d.route)?d.route:"chat"}}));});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil((async()=>{const base=new URL("/hhmiu-auth/push/",self.location.origin);const target=new URL(base);target.searchParams.set("open",["chat","library","family","update"].includes(e.notification.data?.route)?e.notification.data.route:"chat");for(const c of await self.clients.matchAll({type:"window",includeUncontrolled:true})){const current=new URL(c.url);if(current.origin===base.origin&&current.pathname.startsWith(base.pathname)){try{const next=await c.navigate(target.href);if(next){await next.focus();return;}}catch{}}}await self.clients.openWindow(target.href);})());});
+"use strict";
+const validRoute=r=>typeof r==="string"&&(/^(chat|chat-family|library|family|anniversary|update)$/.test(r)||/^chat-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r));
+self.addEventListener("install",()=>self.skipWaiting());
+self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("push",e=>{
+ let d={};try{d=e.data?.json()||{};}catch{}
+ const n=d.notification||d,raw=n.data?.route||d.route;
+ const route=validRoute(raw)?raw:"chat";
+ e.waitUntil(self.registration.showNotification(typeof n.title==="string"&&n.title.trim()?n.title.slice(0,60):"HH Miu",{body:typeof n.body==="string"&&n.body.trim()?n.body.slice(0,180):"Bạn có thông báo mới.",tag:typeof n.tag==="string"?n.tag:"miu-"+route,icon:"./AppIcon.png",data:{route}}));
+});
+self.addEventListener("notificationclick",e=>{
+ e.notification.close();
+ const route=validRoute(e.notification.data?.route)?e.notification.data.route:"chat";
+ const target=new URL("/hhmiu-auth/push/",self.location.origin);
+ target.searchParams.set("open",route);
+ e.waitUntil((async()=>{
+  for(const c of await self.clients.matchAll({type:"window",includeUncontrolled:true})){
+   const u=new URL(c.url);
+   if(u.origin===target.origin&&u.pathname===target.pathname){
+    try{const next=await c.navigate(target.href);if(next){await next.focus();return;}}catch{}
+   }
+  }
+  await self.clients.openWindow(target.href);
+ })());
+});
