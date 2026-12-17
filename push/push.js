@@ -10,21 +10,28 @@ async function init(){if(!standalone){$("install").hidden=false;say("Mở từ m
 $("enable").addEventListener("click",async()=>{if(busy||!reg||!pub)return;const code=$("code").value.trim().toLowerCase();if(!/^[0-9a-f]{48}$/.test(code)){say("Mã không hợp lệ.");return;}busy=true;update();try{if(await Notification.requestPermission()!=="granted"){say("Bạn chưa cấp quyền thông báo.");return;}let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes(pub)});const data=await call({action:"subscribe",code,subscription:sub.toJSON()});localStorage.setItem(key,data.revoke);active=true;showPreview=false;$("code").value="";say("Đã kết nối.");}catch(e){say(e.message==="PAIR_INVALID"?"Mã hết hạn hoặc đã dùng. Tạo mã mới.":e.message==="DEVICE_LIMIT"?"Đã đạt giới hạn thiết bị.":"Không bật được thông báo. Thử lại.");}finally{busy=false;update();}});
 $("disable").addEventListener("click",async()=>{if(busy)return;busy=true;update();try{const revoke=localStorage.getItem(key);if(revoke)await call({action:"unsubscribe",revoke});const sub=await reg?.pushManager.getSubscription();if(sub)await sub.unsubscribe();localStorage.removeItem(key);active=false;say("Đã ngắt kết nối.");}catch{say("Chưa ngắt được kết nối.");}finally{busy=false;update();}});
 $("preview").addEventListener("click",async()=>{if(busy||!active)return;const revoke=localStorage.getItem(key);if(!revoke)return;busy=true;update();try{const data=await call({action:"preview",revoke,enabled:!showPreview});showPreview=data.showPreview===true;say(showPreview?"Đã bật nội dung xem trước. Người khác có thể đọc thông báo trên màn hình khóa nếu iPhone cho phép.":"Đã ẩn nội dung tin nhắn.");}catch{say("Chưa lưu được tùy chọn. Thử lại.");}finally{busy=false;update();}});
-// A notification tap requests a single, best-effort native handoff.
+// Preserve a notification request until the web app is visible after unlock.
+const allowedRoutes=new Set(["chat","library","family","update"]);
+let handoffAttempted=false;
+let handoffRoute=null;
 function openChatFromNotification(){
   const url=new URL(location.href),route=url.searchParams.get("open");
-  if(!["chat","library","family","update"].includes(route))return;
-  url.searchParams.delete("open");
-  try{history.replaceState(history.state,"",url.href);}catch{}
-  const link=document.querySelector('a[href="hhmiu://chat"]');
+  if(!allowedRoutes.has(route)||document.visibilityState!=="visible"||handoffAttempted)return;
+  handoffAttempted=true;handoffRoute=route;
+  const link=document.querySelector('a[href^="hhmiu://"]');
   const label={chat:"Chat",library:"Thư viện",family:"Gia đình",update:"Cập nhật"}[route];
   const destination="hhmiu://"+route;
-  if(link){link.href=destination;link.textContent="Mở "+label+" trong HH Miu";link.focus();}
+  if(link){link.href=destination;link.textContent="Mở "+label+" trong HH Miu";}
   say("Đang mở HH Miu… Nếu iPhone không tự mở, bấm Mở "+label+" trong HH Miu.");
+  // Consume only once the visible page has attempted the handoff; avoid reopening on return.
+  url.searchParams.delete("open");
+  try{history.replaceState(history.state,"",url.href);}catch{}
   try{location.href=destination;}catch{}
 }
+document.addEventListener("visibilitychange",openChatFromNotification);
+window.addEventListener("pageshow",openChatFromNotification);
+window.addEventListener("focus",openChatFromNotification);
 openChatFromNotification();
-
 // Local notification navigation probe only; production push is unchanged.
 const navProbe=$("navProbe"), navProbeStatus=$("navProbeStatus");
 if(navProbe&&navProbeStatus){
