@@ -13,11 +13,11 @@ $("preview").addEventListener("click",async()=>{if(busy||!active)return;const re
 // A notification tap requests a single, best-effort native handoff.
 function openChatFromNotification(){
   const url=new URL(location.href),route=url.searchParams.get("open");
-  if(!["chat","library","family"].includes(route))return;
+  if(!["chat","library","family","update"].includes(route))return;
   url.searchParams.delete("open");
   try{history.replaceState(history.state,"",url.href);}catch{}
   const link=document.querySelector('a[href="hhmiu://chat"]');
-  const label={chat:"Chat",library:"Thư viện",family:"Gia đình"}[route];
+  const label={chat:"Chat",library:"Thư viện",family:"Gia đình",update:"Cập nhật"}[route];
   const destination="hhmiu://"+route;
   if(link){link.href=destination;link.textContent="Mở "+label+" trong HH Miu";link.focus();}
   say("Đang mở HH Miu… Nếu iPhone không tự mở, bấm Mở "+label+" trong HH Miu.");
