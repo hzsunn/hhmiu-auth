@@ -13,11 +13,17 @@ self.addEventListener("notificationclick",e=>{
  const route=validRoute(e.notification.data?.route)?e.notification.data.route:"chat";
  const target=new URL("/hhmiu-auth/push/",self.location.origin);
  target.searchParams.set("open",route);
+ target.searchParams.set("tap",String(Date.now()));
  e.waitUntil((async()=>{
   for(const c of await self.clients.matchAll({type:"window",includeUncontrolled:true})){
    const u=new URL(c.url);
    if(u.origin===target.origin&&u.pathname===target.pathname){
-    try{const next=await c.navigate(target.href);if(next){await next.focus();return;}}catch{}
+    try{
+     // Focus the web app before navigation; focusing after handoff can pull it back over HH Miu.
+     await c.focus();
+     const next=await c.navigate(target.href);
+     if(next)return;
+    }catch{}
    }
   }
   await self.clients.openWindow(target.href);
