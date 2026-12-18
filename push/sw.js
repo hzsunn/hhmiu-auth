@@ -21,6 +21,13 @@ self.addEventListener("notificationclick",e=>{
     try{
      // Focus the web app before navigation; focusing after handoff can pull it back over HH Miu.
      await c.focus();
+     const handled=await new Promise(resolve=>{
+      const channel=new MessageChannel();
+      const timer=setTimeout(()=>{channel.port1.close();resolve(false);},250);
+      channel.port1.onmessage=ev=>{clearTimeout(timer);channel.port1.close();resolve(ev.data==="accepted");};
+      c.postMessage({type:"miu-open",route,tap:target.searchParams.get("tap")},[channel.port2]);
+     });
+     if(handled)return;
      const next=await c.navigate(target.href);
      if(next)return;
     }catch{}

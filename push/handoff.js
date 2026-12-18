@@ -14,7 +14,7 @@
   route=r;attempted=url.href;
   updateLink();
   // Do not modify history while iOS is opening the native app. Preserve the exact destination.
-  try{location.assign("hhmiu://"+route);}catch{}
+  try{location.replace("hhmiu://"+route);}catch{}
  };
  const onVisibility=()=>{
   if(document.visibilityState==="hidden"&&attempted){
@@ -23,6 +23,17 @@
    attempted=null;
   }else handoff();
  };
+ // A running standalone window can hand off without loading the pairing page again.
+ navigator.serviceWorker?.addEventListener("message",event=>{
+  const msg=event.data;
+  if(event.source!==navigator.serviceWorker.controller||msg?.type!=="miu-open"||!validRoute(msg.route)||document.visibilityState!=="visible"||!event.ports[0])return;
+  const url=new URL(location.href);
+  url.searchParams.set("open",msg.route);
+  url.searchParams.set("tap",String(msg.tap));
+  try{history.replaceState(history.state,"",url.href);}catch{return;}
+  event.ports[0].postMessage("accepted");
+  handoff();
+ });
  document.addEventListener("DOMContentLoaded",()=>{updateLink();handoff();});
  document.addEventListener("visibilitychange",onVisibility);
  window.addEventListener("pageshow",handoff);
